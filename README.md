@@ -1,57 +1,54 @@
-# Income Prediction with Machine Learning
+# Income Levels Prediction
 
-This repository contains a group assignment project for predicting whether an individual's annual income exceeds $50,000 using U.S. Census demographic and socio-economic data.
+**Which demographic and socio-economic factors are most closely tied to earning more than $50,000 per year?**
 
-## Project Overview
+This project explores income prediction using U.S. Census Bureau data. The goal is to predict whether an individual's annual income exceeds $50,000 based on demographic attributes such as age, education, occupation, marital status, work hours, and capital gains.
 
-The goal is to build and evaluate neural network models for binary income classification:
+Using a neural network model, the analysis combines predictive modeling with feature interpretation. Sensitivity analysis and SHAP are used to identify which variables drive the model's predictions and whether the patterns are intuitive from a managerial perspective.
 
-- `0`: income is less than or equal to $50,000
-- `1`: income is greater than $50,000
+## Step 1: Data Preprocessing
 
-The analysis uses census attributes such as age, workclass, education level, marital status, occupation, relationship, capital gain, capital loss, weekly work hours, and native country.
+The dataset contains 25,000 training records and 7,561 testing records. Each record includes 14 demographic and socio-economic attributes. The training data includes the target variable, while the test data does not.
 
-## Repository Contents
+Missing values represented by `?` were converted to missing values for proper handling. The `education` variable was removed because it duplicated the ordinal information already captured by `education-num`. Categorical variables were transformed with one-hot encoding, and the income target was encoded as:
 
-| File | Description |
-| --- | --- |
-| `RSM8413GroupAssignment2_2025.pdf` | Original assignment instructions |
-| `Case_writeup2 (2).ipynb` | Jupyter Notebook containing preprocessing, neural network modeling, tuning, SHAP analysis, and prediction export |
-| `Case writeup2.pdf` | Final project report |
-| `Case writeup2 contribution chart.pdf` | Team contribution statement and AI appendix |
-| `Team4predictions.txt` | Final test-set predictions, one binary prediction per line |
+- `0`: income `<=50K`
+- `1`: income `>50K`
 
-## Methodology
+To reduce the impact of extreme cases, an Isolation Forest was applied with a 5% contamination rate, reducing the training set from 25,000 to approximately 23,750 observations. Numeric variables were scaled with MinMax scaling, and missing numeric values were imputed using KNN imputation with five neighbors.
 
-The project workflow includes:
+The final baseline model used 89 input features after preprocessing.
 
-1. Loading the U.S. Census training and test datasets.
-2. Handling missing values represented by `?`.
-3. Dropping duplicated education information where appropriate.
-4. One-hot encoding categorical variables.
-5. Scaling numeric variables with MinMax scaling.
-6. Removing outliers with Isolation Forest.
-7. Training a baseline artificial neural network.
-8. Using KerasTuner RandomSearch to tune the final neural network.
-9. Evaluating validation accuracy, precision, recall, F1 score, AUC, and confusion matrix.
-10. Interpreting feature importance with sensitivity analysis and SHAP.
-11. Exporting final binary predictions for the hidden test set.
+## Step 2: Neural Network Model Fitting
 
-## Results
+The first artificial neural network was built as an interpretable baseline model:
 
-### Baseline Neural Network
+- Input layer: 89 preprocessed features
+- Hidden layer: 32 sigmoid units
+- Output layer: 1 sigmoid unit for binary classification
+- Optimizer: RMSprop
+- Loss function: binary cross-entropy
+- Validation split: 80/20 train-validation partition
 
-The baseline artificial neural network used 89 one-hot encoded input features, one hidden layer with 32 sigmoid units, and one sigmoid output unit. It was trained with RMSprop and binary cross-entropy.
+The final tuned neural network was selected using KerasTuner RandomSearch. The best configuration used:
 
-Validation results for the baseline model:
+- Hidden units: 224
+- Dropout: 0.2
+- Learning rate: 0.01
+- Optional second hidden layer: not selected
+- Classification threshold: approximately 0.39
 
-| Metric | Value |
-| --- | ---: |
-| Accuracy | 0.8564 |
-| Precision | 0.7467 |
-| Recall | 0.6000 |
-| F1 score | 0.6654 |
-| AUC-ROC | 0.9125 |
+The tuned model was selected because it improved validation accuracy and AUC while maintaining a reasonable balance between precision and recall.
+
+## Step 3: Predictive Performance
+
+The baseline ANN achieved strong performance, but the tuned ANN improved overall validation performance.
+
+| Model | Threshold | Accuracy | Precision | Recall | F1 Score | AUC-ROC |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Baseline ANN | 0.50 | 0.8564 | 0.7467 | 0.6000 | 0.6654 | 0.9125 |
+| Tuned ANN | 0.50 | 0.8682 | 0.8158 | 0.5761 | 0.6753 | 0.9233 |
+| Tuned ANN | 0.39 | 0.8754 | 0.7712 | 0.6770 | 0.7210 | 0.9233 |
 
 Baseline confusion matrix:
 
@@ -60,66 +57,68 @@ Baseline confusion matrix:
 | Actual 0 | 3,390 | 230 |
 | Actual 1 | 452 | 678 |
 
-The baseline model made more false negative errors than false positive errors, meaning it was more likely to classify a true high-income individual as low-income than the reverse.
-
-### Tuned Neural Network
-
-The final tuned neural network selected by KerasTuner RandomSearch used:
-
-- 224 hidden units
-- 0.2 dropout
-- Learning rate of 0.01
-- Optimized classification threshold of approximately 0.39
-
-Validation performance:
-
-| Metric | Threshold 0.50 | Threshold 0.39 |
-| --- | ---: | ---: |
-| Accuracy | 0.8682 | 0.8754 |
-| Precision | 0.8158 | 0.7712 |
-| Recall | 0.5761 | 0.6770 |
-| F1 score | 0.6753 | 0.7210 |
-| AUC-ROC | 0.9233 | 0.9233 |
-
-Confusion matrix at threshold 0.50:
+Tuned model confusion matrix at threshold 0.50:
 
 | Actual / Predicted | Predicted 0 | Predicted 1 |
 | --- | ---: | ---: |
 | Actual 0 | 3,473 | 147 |
 | Actual 1 | 479 | 651 |
 
-The optimized threshold improved validation accuracy from 86.82% to 87.54% and improved recall and F1 score for the high-income class.
+The model is more prone to false negatives than false positives. In practical terms, this means it is more likely to classify a true high-income individual as earning `<=50K` than to classify a lower-income individual as earning `>50K`. For a lending use case, this error pattern is more protective of banks because it reduces risky approvals, but it may disadvantage qualified applicants.
 
-### Feature Importance
+## Step 4: Variable Importance
 
-Important predictors discussed in the report include:
+To understand which variables most influenced predictions, the project used sensitivity analysis and SHAP. Sensitivity analysis varied one feature at a time while holding other inputs constant, then measured how much the model output changed. SHAP was used to examine global and local feature contributions.
 
-- Capital gain
-- Education level
-- Marital status
-- Relationship status
-- Workclass
+The most important predictors identified in the report were:
 
-Demographic weight was identified as one of the least important variables.
+| Rank | Attribute | Interpretation |
+| ---: | --- | --- |
+| 1 | Capital gain | Strongest signal for higher income probability |
+| 2 | Capital loss | Financial investment activity helps separate income groups |
+| 3 | Hours per week | Longer work hours are associated with higher predicted income |
+| 4 | Education number | Higher education levels increase predicted income probability |
+| 5 | Workclass | Employment type contributes to income differences |
 
-The SHAP and sensitivity analysis results support the finding that financial variables, education, and family or relationship status are the strongest predictors of income above $50,000.
+SHAP analysis also highlighted the importance of marital status and relationship variables, especially categories such as `Never-married`, `Husband`, and `Not-in-family`.
 
-## Prediction File
+### Important Numeric Variables
 
-`Team4predictions.txt` contains 7,561 predictions for the assignment test dataset.
+Among numeric variables, `education-num` and `capital-gain` showed clear predictive value. Higher education levels were associated with a greater probability of income above $50,000. Capital gain was especially influential for a smaller group of individuals with strong financial investment signals.
 
-Each line contains one value:
+In contrast, `demogweight` was identified as one of the least important numeric variables. Its distribution overlapped heavily across income groups, suggesting limited usefulness for separating high-income and low-income individuals.
 
-- `0` for predicted income `<=50K`
-- `1` for predicted income `>50K`
+### Important Categorical Variables
+
+The most meaningful categorical predictors included marital status, relationship status, workclass, and occupation.
+
+**Marital and relationship status:** Individuals in married-spouse or husband categories were more likely to be associated with income above $50,000, while never-married and own-child categories generally contributed negatively to high-income prediction.
+
+**Occupation:** Executive, managerial, and professional specialty roles were more strongly associated with predicted income above $50,000 than service or manual-labor categories.
+
+**Education:** Higher education levels, especially bachelor's, master's, doctorate, and professional-school categories, were associated with a larger share of income above $50,000.
+
+## Final Test Predictions
+
+The final model was used to generate predictions for the 7,561-row test dataset. The submitted prediction file is `Team4predictions.txt`.
 
 Prediction distribution:
 
-| Prediction | Count |
-| --- | ---: |
-| `0` | 5,917 |
-| `1` | 1,644 |
+| Prediction | Meaning | Count |
+| --- | --- | ---: |
+| `0` | Predicted income `<=50K` | 5,917 |
+| `1` | Predicted income `>50K` | 1,644 |
+
+## Repository Contents
+
+| File | Description |
+| --- | --- |
+| `RSM8413GroupAssignment2_2025.pdf` | Original assignment instructions |
+| `Case_writeup2 (2).ipynb` | Jupyter Notebook with preprocessing, modeling, tuning, interpretation, and prediction export |
+| `Case writeup2.pdf` | Final written report |
+| `Case writeup2 contribution chart.pdf` | Team contribution statement and AI appendix |
+| `Team4predictions.txt` | Final binary predictions for the hidden test set |
 
 ## Notes
 
-The original training and test CSV datasets are not included in this repository. The notebook expects the data files to be available in the relative path used during development.
+The original training and test CSV files are not included in this repository. The notebook expects the census data files to be available in the relative `../Data/` directory used during development.
