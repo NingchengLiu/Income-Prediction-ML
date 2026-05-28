@@ -2,6 +2,8 @@
 
 **Which demographic and socio-economic factors are most closely tied to earning more than $50,000 per year?**
 
+<img src="images/income-prediction-hero.png" alt="Income prediction analytics project hero image" style="width:70%;" />
+
 This project explores income prediction using U.S. Census Bureau data. The goal is to predict whether an individual's annual income exceeds $50,000 based on demographic attributes such as age, education, occupation, marital status, work hours, and capital gains.
 
 Using a neural network model, the analysis combines predictive modeling with feature interpretation. Sensitivity analysis and SHAP are used to identify which variables drive the model's predictions and whether the patterns are intuitive from a managerial perspective.
@@ -39,6 +41,8 @@ The final tuned neural network was selected using KerasTuner RandomSearch. The b
 - Classification threshold: approximately 0.39
 
 The tuned model was selected because it improved validation accuracy and AUC while maintaining a reasonable balance between precision and recall.
+
+<img src="images/ann-topology.svg" alt="Tuned neural network topology: 89 inputs, 224 ReLU hidden units, dropout 0.2, sigmoid output" style="width:80%;" />
 
 ## Step 3: Predictive Performance
 
@@ -81,6 +85,8 @@ The most important predictors identified in the report were:
 | 5 | Workclass | Employment type contributes to income differences |
 
 SHAP analysis also highlighted the importance of marital status and relationship variables, especially categories such as `Never-married`, `Husband`, and `Not-in-family`.
+
+<img src="images/feature-importance.png" alt="Generated feature importance visual for income prediction model" style="width:70%;" />
 
 ### Important Numeric Variables
 
